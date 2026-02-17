@@ -15,8 +15,15 @@ from geometry_msgs.msg import Vector3Stamped
 from sensor_msgs.msg import NavSatFix
 from sensor_msgs.msg import Imu
 from geographic_msgs.msg import GeoPointStamped
-from auv_msgs.msg import NavigationStatus
-from ublox_msgs.msg import NavRELPOSNED9
+try:
+    from auv_msgs.msg import NavigationStatus
+except ImportError:
+    NavigationStatus = None
+
+try:
+    from ublox_msgs.msg import NavRELPOSNED9
+except ImportError:
+    NavRELPOSNED9 = None
 
 import math
 import sys
@@ -30,10 +37,17 @@ import time
 import math
 import requests
 from requests.structures import CaseInsensitiveDict
-from termcolor import colored
+try:
+    from termcolor import colored
+except ImportError:
+    def colored(text, _color):
+        return text
 #import random
 from scipy.spatial.transform import Rotation as rotation
-import pymap3d
+try:
+    import pymap3d
+except ImportError:
+    pymap3d = None
 import numpy as np
 
 
@@ -218,6 +232,10 @@ class WaterLinkedUWGPSG2Interface(Node):
 
     def transform_ned_to_global_position(self):
         if self.USE_ROS_BASED_FRAME_TRANSFORM:
+            if pymap3d is None:
+                self.get_logger().error(
+                    "pymap3d is not available; cannot convert NED coordinates to global latitude/longitude.")
+                return
             if (hasattr(self, 'locator_pos_ned') and hasattr(self, 'topside_external_origin_lat') and
                     hasattr(self, 'topside_external_origin_lon') and hasattr(self, 'topside_external_origin_h')):
                 n = self.locator_pos_ned[0]
@@ -439,8 +457,12 @@ class WaterLinkedUWGPSG2Interface(Node):
             # Subscribers to external ublox GPS and heading measurements
             self.create_subscription(
                 NavSatFix, 'fix', self.external_gps_measurements_callback, 10)
-            self.create_subscription(
-                NavRELPOSNED9, 'navrelposned', self.external_heading_measurements_callback, 10)
+            if NavRELPOSNED9 is None:
+                self.get_logger().error(
+                    "ublox_msgs is not available; cannot subscribe to navrelposned heading input.")
+            else:
+                self.create_subscription(
+                    NavRELPOSNED9, 'navrelposned', self.external_heading_measurements_callback, 10)
 
             #self.create_subscription(
             #    NavigationStatus, self.EXTERNAL_NAVIGATION_STATUS_MEASUREMENTS_TOPIC, self.external_navigation_status_measurements_callback, 10)

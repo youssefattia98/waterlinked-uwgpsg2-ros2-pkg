@@ -34,8 +34,8 @@ korkyra/uwgps:
       external_gps_fixed_lon: 0.0 # degrees             
       external_heading_fixed_value: 0.0 # degrees
       # API external params
-      wl_api_use_external_gps_measurements: True #False
-      wl_api_use_external_heading_measurements: True #False
+      wl_api_use_external_gps_measurements: False #False
+      wl_api_use_external_heading_measurements: False #False
 
       
 
