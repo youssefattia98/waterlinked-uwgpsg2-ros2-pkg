@@ -261,9 +261,10 @@ class WaterLinkedUWGPSG2Interface(Node):
             time_nanosec = int(1e9*time_nanosec)
             msg.header.stamp.sec = time_sec
             msg.header.stamp.nanosec = time_nanosec
+            # Water Linked relative position is FRD; publish topic in ROS FLU.
             msg.vector.x = float(self.locator_wrt_base_relative_x)
-            msg.vector.y = float(self.locator_wrt_base_relative_y)
-            msg.vector.z = float(self.locator_wrt_base_relative_z)
+            msg.vector.y = -float(self.locator_wrt_base_relative_y)
+            msg.vector.z = -float(self.locator_wrt_base_relative_z)
             self.pos_relative_wrt_topside.publish(msg)
 
     def pub_locator_global_pos(self):
@@ -439,10 +440,11 @@ class WaterLinkedUWGPSG2Interface(Node):
         time_ = time.time()
         time_nanosec, time_sec = math.modf(time_)
         self.locator_rel_pos_time_new = time_sec + time_nanosec
-        
+
+        # Accept the external topic in ROS FLU and convert back to Water Linked FRD.
         self.locator_wrt_base_relative_x = msg.vector.x
-        self.locator_wrt_base_relative_y = msg.vector.y
-        self.locator_wrt_base_relative_z = msg.vector.z
+        self.locator_wrt_base_relative_y = -msg.vector.y
+        self.locator_wrt_base_relative_z = -msg.vector.z
 
     def initialize_subscribers(self):
         print("Initializing ROS subscribers")
