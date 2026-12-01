@@ -1,6 +1,5 @@
 #!/usr/bin/env python3
 
-from scipy import rand
 import rclpy
 from rclpy.node import Node
 
@@ -60,7 +59,7 @@ class WaterLinkedUWGPSG2Interface(Node):
     # WaterLinked API methods
     def get_data(self, url):
         try:
-            r = requests.get(url)
+            r = requests.get(url, timeout=1.0)
         except requests.exceptions.RequestException as exc:
             print(colored("Exception occured {}".format(exc), "red"))
             return None
@@ -558,7 +557,14 @@ class WaterLinkedUWGPSG2Interface(Node):
 
     def initialize_properties(self):
         # Check the validity of params
-        if (not self.USE_ROS_BASED_FRAME_TRANSFORM):
+        external_master_requested = (
+            self.WL_API_USE_EXTERNAL_GPS_FIXED or
+            self.WL_API_USE_EXTERNAL_GPS_MEASUREMENTS or
+            self.WL_API_USE_EXTERNAL_HEADING_FIXED or
+            self.WL_API_USE_EXTERNAL_HEADING_MEASUREMENTS
+        )
+
+        if not self.USE_ROS_BASED_FRAME_TRANSFORM and external_master_requested:
             if not (self.WL_API_USE_EXTERNAL_GPS_FIXED ^ self.WL_API_USE_EXTERNAL_GPS_MEASUREMENTS):
                 print(colored("WL_API_USE_EXTERNAL_GPS_FIXED and WL_API_USE_EXTERNAL_GPS_MEASUREMENTS must not have the same value!", "red"))
 
@@ -577,12 +583,6 @@ class WaterLinkedUWGPSG2Interface(Node):
              self.WL_API_USE_EXTERNAL_HEADING_FIXED or self.WL_API_USE_EXTERNAL_HEADING_MEASUREMENTS)):
             print(colored(
                 "When USE_ROS_BASED_FRAME_TRANSFORM is True then all other WL_API* booleans must be False!", "red"))
-
-        if (not (self.USE_ROS_BASED_FRAME_TRANSFORM or
-                 self.WL_API_USE_EXTERNAL_GPS_FIXED or self.WL_API_USE_EXTERNAL_GPS_MEASUREMENTS or
-                 self.WL_API_USE_EXTERNAL_HEADING_FIXED or self.WL_API_USE_EXTERNAL_HEADING_MEASUREMENTS)):
-            print(colored(
-                "Source of external IMU/GPS measurements must be used, either ROS or WL_API_FIXED/MEASUREMENTS!", "red"))
 
     def __init__(self):
         print("Initializing WaterLinkedUWGPSG2Interface class instance.")

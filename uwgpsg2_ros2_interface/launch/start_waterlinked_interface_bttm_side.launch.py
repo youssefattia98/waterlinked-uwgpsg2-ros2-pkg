@@ -5,56 +5,44 @@ from ament_index_python.packages import get_package_share_directory
 from launch import LaunchDescription
 from launch_ros.actions import Node
 
-from launch.substitutions import TextSubstitution
 from launch.substitutions import LaunchConfiguration
-
-from launch.actions import IncludeLaunchDescription
-from launch.launch_description_sources import PythonLaunchDescriptionSource
-
 from launch.actions import DeclareLaunchArgument
-from launch.conditions import UnlessCondition
-from launch.conditions import IfCondition
+from launch_ros.parameter_descriptions import ParameterValue
 
 
 def generate_launch_description():
-    ld = LaunchDescription()
-      
-    
     waterlinked_node_params = os.path.join(
         get_package_share_directory('uwgpsg2_ros2_interface'),
         'config',
         'waterlinked_node_params.yaml'
         )
         
-    #gstreamer_remappings = [('image_raw', 'camera_img_raw_topside_stream'),
-    #              ('camera_info', 'camera_calibration_params_topside_stream')]
-    
-    waterlinked_localization_node = Node (
-            namespace='korkyra/uwgps',
-            name='waterlinked_localization_node',
+    ugps_url = LaunchConfiguration('ugps_url')
+
+    waterlinked_localization_node = Node(
+            name='waterlinked_ugps',
             package='uwgpsg2_ros2_interface',
             executable='uwgpsg2_ros2_interface',
             output='screen',
             emulate_tty=True,
-            parameters= [waterlinked_node_params],
-            #remappings=gstreamer_remappings,
-            remappings =[   ('fix', '/korkyra/fix'), # ? this maybe needs to be changed to /korkyra/fix ?
-                            ('navrelposned', '/korkyra/navrelposned'),
-                            ('locator_position_relative_wrt_topside', 'locator_position_relative_wrt_topside'),
-                            ('locator_position_global', 'locator_position_global'),
-                            ('locator_position_topside_ned', 'locator_position_topside_ned')
-                        ],
-            arguments=[]    
+            parameters=[
+                waterlinked_node_params,
+                {'waterlinked_url': ParameterValue(ugps_url, value_type=str)},
+            ],
+            remappings=[
+                ('locator_position_relative_wrt_topside',
+                 '/auv/ugps/position_relative'),
+                ('locator_position_global', '/auv/ugps/position_global'),
+                ('locator_position_topside_ned', '/auv/ugps/position_ned'),
+            ],
         )
-       
-    ###################################################################
-    
-    #pkg_dir = get_package_share_directory('blueye_ros2_interface')    
-    #launch_top_side = IncludeLaunchDescription( \
-    #    PythonLaunchDescriptionSource( pkg_dir + \
-    #    '/launch/start_blueye_interface_top_side.launch.py'))   
-    #ld.add_action(launch_top_side)
-    
-    ld.add_action(waterlinked_localization_node)    
-    return ld
+
+    return LaunchDescription([
+        DeclareLaunchArgument(
+            'ugps_url',
+            default_value='http://192.168.2.94',
+            description='Water Linked UGPS G2 HTTP API URL',
+        ),
+        waterlinked_localization_node,
+    ])
 
